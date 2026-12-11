@@ -2,27 +2,37 @@ name: Upstream Sync
 
 on:
   schedule:
-    - cron: '0 0 * * *' # 每天 UTC 0点执行，可根据需要调整
-  workflow_dispatch: # 允许手动触发
+    - cron: '0 0 * * *'
+  workflow_dispatch:
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # 关键：赋予写入权限，避免 exit code 128
     steps:
       - name: Checkout target repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          persist-credentials: false
+          fetch-depth: 0 # 关键：获取完整历史，避免部分 git 命令报错
+          persist-credentials: false # 避免凭证冲突
 
       - name: Sync upstream changes
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          
+          # 添加上游远程仓库
           git remote add upstream https://github.com/8680/GOODBYEADS.git
+          
+          # 获取上游最新代码
           git fetch upstream
+          
+          # 合并上游主分支（假设主分支为 main）
           git checkout master
           git merge upstream/master --no-edit
+          
+          # 推送回当前 Fork 仓库
           git push origin master
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
